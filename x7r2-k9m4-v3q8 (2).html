@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>أرقام ماتش صيام</title>
+<style>
+:root{--gold:#e0c184;--cream:#f6f2e7;--line:rgba(224,193,132,.28)}
+*{box-sizing:border-box}
+body{margin:0;padding:18px 14px 40px;background:radial-gradient(120% 60% at 50% 0%,#14345a 0%,#0a1524 58%,#070f1b 100%);background-attachment:fixed;color:var(--cream);font-family:'Cairo',-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:620px;margin:0 auto}
+h1{font-size:20px;color:var(--gold);margin:0 0 4px;text-align:center}
+.sub{text-align:center;font-size:11.5px;color:#93a5ba;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card .k{font-size:11.5px;color:#a9b6c6}
+.card .v{font-size:28px;font-weight:800;color:var(--gold);line-height:1.25;margin-top:2px}
+.card .n{font-size:10px;color:#7d8ea3;margin-top:2px}
+h2{font-size:13px;color:#cfdae6;margin:22px 0 8px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:110px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:10px}
+.bar{flex:1;background:linear-gradient(#e8cd97,#c9a35f);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bar span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9px;color:#cfdae6}
+.days{display:flex;gap:5px;margin-top:5px}
+.days div{flex:1;text-align:center;font-size:8.5px;color:#7d8ea3}
+button{width:100%;margin-top:16px;padding:12px;border-radius:12px;border:none;background:linear-gradient(#e8cd97,#c9a35f);color:#20180a;font-weight:800;font-size:14px;font-family:inherit}
+.note{font-size:11px;line-height:1.8;color:#93a5ba;margin-top:18px;border-top:1px dashed rgba(255,255,255,.12);padding-top:12px}
+.note b{color:#cfdae6}
+.err{color:#ffb4a8;font-size:11.5px;text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>أرقام ماتش صيام</h1>
+  <div class="sub" id="updated">بيتحمّل…</div>
+  <div class="grid" id="grid"></div>
+  <h2>فتحات آخر ١٤ يوم</h2>
+  <div class="chart" id="chart"></div>
+  <div class="days" id="days"></div>
+  <button id="refresh">حدّث الأرقام</button>
+  <div class="err" id="err"></div>
+  <div class="note">
+    <b>إيه اللي بيتقاس بالظبط:</b> كل رقم هنا عدّاد بيزيد لما حد يفتح اللعبة أو يخلص جولة أو مباراة.<br>
+    <b>الفتحات:</b> كل مرة اللعبة تتفتح (لو نفس الشخص فتحها ٥ مرات، بتتحسب ٥).<br>
+    <b>الأجهزة:</b> عدد المتصفحات/الأجهزة اللي فتحت اللعبة مرة واحدة على الأقل. لو حد مسح بيانات المتصفح أو فتح من متصفح تاني بيتحسب تاني.<br>
+    <b>الجلسات:</b> فتحة جديدة بعد فاصل ٣٠ دقيقة على الأقل.<br>
+    <b>التثبيت:</b> أول فتحة واللعبة متضافة على الشاشة الرئيسية (standalone). اللي يضيفها ومش بيفتحها منها مش بيتحسب.<br>
+    <b>تنبيه:</b> دي أرقام تقديرية، وأي حد يعرف لينك العدّاد يقدر يزوّدها. تنفع للمتابعة اليومية، مش للمحاسبة.
+  </div>
+</div>
+<script>
+(function(){
+  var BASE='https://abacus.jasoncameron.dev', NS='siam-match-3q7v9';
+  var CARDS=[
+    {k:'opens',t:'فتحات اللعبة',n:'كل مرة تتفتح'},
+    {k:'devices',t:'أجهزة مختلفة',n:'متصفح/جهاز فتح مرة على الأقل'},
+    {k:'sessions',t:'جلسات',n:'فتحة جديدة بعد ٣٠ دقيقة'},
+    {k:'matches',t:'ماتشات كاملة',n:'ماتش بشوطين'},
+    {k:'installs',t:'تثبيت',n:'فتح من الشاشة الرئيسية'},
+    {k:'installs',t:'تثبيت',n:'فتح من الشاشة الرئيسية'}
+  ];
+  function get(key){
+    return fetch(BASE+'/get/'+NS+'/'+key+'?_='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.json();})
+      .then(function(j){ return (j && typeof j.value==='number')? j.value : 0; })
+      .catch(function(){ return null; });
+  }
+  function dayKeys(n){
+    var out=[], d=new Date();
+    for(var i=n-1;i>=0;i--){
+      var x=new Date(d.getTime()-i*86400000);
+      var y=x.getFullYear(), m=('0'+(x.getMonth()+1)).slice(-2), dd=('0'+x.getDate()).slice(-2);
+      out.push({key:'opens_d_'+y+m+dd, label:dd+'/'+m});
+    }
+    return out;
+  }
+  function render(){
+    var grid=document.getElementById('grid');
+    grid.innerHTML=CARDS.map(function(c){
+      return '<div class="card"><div class="k">'+c.t+'</div><div class="v" id="v-'+c.k+'">—</div><div class="n">'+c.n+'</div></div>';
+    }).join('');
+    var fails=0;
+    CARDS.forEach(function(c){
+      get(c.k).then(function(v){
+        var el=document.getElementById('v-'+c.k);
+        if(v===null){ el.textContent='؟'; fails++; }
+        else el.textContent=v.toLocaleString('en-US');
+      });
+    });
+    var days=dayKeys(14);
+    var chart=document.getElementById('chart'), dl=document.getElementById('days');
+    chart.innerHTML=''; dl.innerHTML='';
+    Promise.all(days.map(function(d){return get(d.key);})).then(function(vals){
+      var max=Math.max.apply(null, vals.map(function(v){return v||0;}).concat([1]));
+      days.forEach(function(d,i){
+        var v=vals[i]||0;
+        var b=document.createElement('div');
+        b.className='bar';
+        b.style.height=Math.max(2, Math.round(v/max*88))+'px';
+        b.title=d.label+' — '+v;
+        b.innerHTML='<span>'+(v?v:'')+'</span>';
+        chart.appendChild(b);
+        var l=document.createElement('div'); l.textContent=d.label; dl.appendChild(l);
+      });
+      document.getElementById('updated').textContent='آخر تحديث: '+new Date().toLocaleString('ar-EG');
+    });
+  }
+  document.getElementById('refresh').addEventListener('click', render);
+  render();
+})();
+</script>
+</body>
+</html>
